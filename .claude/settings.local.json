@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter --version)",
+      "Bash(flutter pub *)",
+      "Bash(flutter analyze *)",
+      "Bash(flutter devices *)",
+      "Read(//Users/samet/.pub-cache/hosted/pub.dev/fl_chart-0.68.0/**)",
+      "Read(//Users/samet/.pub-cache/hosted/pub.dev/fl_chart-0.68.0/lib/src/chart/base/axis_chart/**)",
+      "Bash(mkdir -p /Users/samet/Downloads/wellness_app/.claude)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:8765)",
+      "Bash(xargs -0 perl -pi -e 's/\\\\.withOpacity\\\\\\(\\([^\\)]+\\)\\\\\\)/.withValues\\(alpha: $1\\)/g')",
+      "Bash(python3 -c \"import PIL; print\\('PIL available', PIL.__version__\\)\")",
+      "Bash(pip3 install *)",
+      "Bash(python3 -m venv /tmp/iconenv)",
+      "Bash(/tmp/iconenv/bin/pip install *)",
+      "Bash(/tmp/iconenv/bin/python3 -c \"import PIL; print\\('OK', PIL.__version__\\)\")",
+      "Bash(flutter create *)",
+      "Bash(/tmp/iconenv/bin/python3 /private/tmp/claude-501/-Users-samet-Downloads-wellness-app/9e4779f0-1a9e-459b-9987-6be4b949a46e/scratchpad/gen_icon.py)",
+      "Bash(dart run *)",
+      "Bash(perl -pi -e \"s/fontFamily: '\\\\.SF Pro Text',/fontFamily: GoogleFonts.inter\\(\\).fontFamily,/g\" lib/core/theme/app_theme.dart)",
+      "Bash(/tmp/iconenv/bin/python3 /private/tmp/claude-501/-Users-samet-Downloads-wellness-app/9e4779f0-1a9e-459b-9987-6be4b949a46e/scratchpad/gen_icon2.py)"
+    ]
+  }
+}
