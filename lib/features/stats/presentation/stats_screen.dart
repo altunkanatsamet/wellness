@@ -14,6 +14,10 @@ import '../../weight/presentation/providers/weight_providers.dart';
 import '../../planner/presentation/providers/task_providers.dart';
 import '../../habits/presentation/providers/habit_providers.dart';
 
+/// Başka ekranlardan (ör. Su → "Detaylar") İstatistik'i belirli bir sekmede
+/// açmak için: bunu ayarla, sonra /stats'a git.
+final statsInitialTabProvider = StateProvider<int?>((ref) => null);
+
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key});
 
@@ -24,6 +28,16 @@ class StatsScreen extends ConsumerStatefulWidget {
 class _StatsScreenState extends ConsumerState<StatsScreen> {
   int _tab = 0;
   final _tabs = ['Kalori', 'Su', 'Kilo', 'Görevler'];
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = ref.read(statsInitialTabProvider);
+    if (initial != null) {
+      _tab = initial;
+      WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(statsInitialTabProvider.notifier).state = null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +57,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   label: Text(_tabs[i]),
                   selected: _tab == i,
                   onSelected: (_) => setState(() => _tab = i),
-                  selectedColor: AppColors.primary.withValues(alpha: 0.15),
                 );
               }),
             ),

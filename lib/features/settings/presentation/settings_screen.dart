@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
@@ -58,7 +59,7 @@ class SettingsScreen extends ConsumerWidget {
           _sectionCard(context, null, [
             _tile(context, Icons.backup_outlined, s.backup, onTap: () => _showComingSoon(context, s.backup)),
             _tile(context, Icons.privacy_tip_outlined, 'Gizlilik', onTap: () => _showPrivacyDialog(context)),
-            _tile(context, Icons.workspace_premium_outlined, s.premium, onTap: () => _showComingSoon(context, s.premium)),
+            _tile(context, Icons.workspace_premium_outlined, s.premium, onTap: () => context.push('/premium')),
             _tile(context, Icons.info_outline_rounded, s.about, onTap: () => _showAboutDialog(context)),
           ]),
         ],
@@ -104,7 +105,6 @@ class SettingsScreen extends ConsumerWidget {
       return SwitchListTile(
         title: Text(label, style: Theme.of(context).textTheme.bodyLarge),
         value: value,
-        activeThumbColor: AppColors.primary,
         onChanged: (v) => setState(() => box.put(settingsKey, v)),
       );
     });

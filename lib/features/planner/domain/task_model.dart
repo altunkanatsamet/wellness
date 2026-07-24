@@ -30,7 +30,11 @@ class TaskModel {
   final TaskCategory category;
   final bool done;
   final DateTime? reminderTime;
-  final String? repeatRule; // null, 'daily', 'weekly', 'weekdays'
+
+  /// Görevin tekrarlanacağı haftanın günleri (DateTime.weekday: 1=Pzt … 7=Paz).
+  /// Boş küme = tekrar yok. Eski `repeatRule` string'inden migrate edilir.
+  final Set<int> repeatDays;
+
   final List<SubTask> subTasks;
   final bool isAllDay;
 
@@ -43,10 +47,27 @@ class TaskModel {
     this.category = TaskCategory.personal,
     this.done = false,
     this.reminderTime,
-    this.repeatRule,
+    this.repeatDays = const {},
     this.subTasks = const [],
     this.isAllDay = true,
   });
+
+  bool get isRepeating => repeatDays.isNotEmpty;
+
+  /// Eski string tabanlı `repeatRule`'u yeni gün kümesine çevirir (geriye dönük
+  /// uyumluluk). Var olan kayıtlar bozulmasın diye `fromMap` bunu kullanır.
+  static Set<int> repeatDaysFromLegacy(String? rule, DateTime date) {
+    switch (rule) {
+      case 'daily':
+        return {1, 2, 3, 4, 5, 6, 7};
+      case 'weekdays':
+        return {1, 2, 3, 4, 5};
+      case 'weekly':
+        return {date.weekday};
+      default:
+        return {};
+    }
+  }
 
   TaskModel copyWith({
     String? title,
@@ -56,7 +77,7 @@ class TaskModel {
     TaskCategory? category,
     bool? done,
     DateTime? reminderTime,
-    String? repeatRule,
+    Set<int>? repeatDays,
     List<SubTask>? subTasks,
     bool? isAllDay,
   }) {
@@ -69,7 +90,7 @@ class TaskModel {
       category: category ?? this.category,
       done: done ?? this.done,
       reminderTime: reminderTime ?? this.reminderTime,
-      repeatRule: repeatRule ?? this.repeatRule,
+      repeatDays: repeatDays ?? this.repeatDays,
       subTasks: subTasks ?? this.subTasks,
       isAllDay: isAllDay ?? this.isAllDay,
     );
@@ -84,22 +105,28 @@ class TaskModel {
         'category': category.name,
         'done': done,
         'reminderTime': reminderTime?.toIso8601String(),
-        'repeatRule': repeatRule,
+        'repeatDays': repeatDays.toList(),
         'subTasks': subTasks.map((s) => s.toMap()).toList(),
         'isAllDay': isAllDay,
       };
 
-  factory TaskModel.fromMap(Map map) => TaskModel(
-        id: map['id'] as String,
-        title: map['title'] as String,
-        note: map['note'] as String?,
-        date: DateTime.parse(map['date'] as String),
-        priority: TaskPriority.values.byName(map['priority'] as String? ?? 'medium'),
-        category: TaskCategory.values.byName(map['category'] as String? ?? 'personal'),
-        done: map['done'] as bool? ?? false,
-        reminderTime: map['reminderTime'] != null ? DateTime.parse(map['reminderTime'] as String) : null,
-        repeatRule: map['repeatRule'] as String?,
-        subTasks: (map['subTasks'] as List? ?? []).map((e) => SubTask.fromMap(e as Map)).toList(),
-        isAllDay: map['isAllDay'] as bool? ?? true,
-      );
+  factory TaskModel.fromMap(Map map) {
+    final date = DateTime.parse(map['date'] as String);
+    final Set<int> repeatDays = map['repeatDays'] != null
+        ? (map['repeatDays'] as List).map((e) => (e as num).toInt()).toSet()
+        : repeatDaysFromLegacy(map['repeatRule'] as String?, date);
+    return TaskModel(
+      id: map['id'] as String,
+      title: map['title'] as String,
+      note: map['note'] as String?,
+      date: date,
+      priority: TaskPriority.values.byName(map['priority'] as String? ?? 'medium'),
+      category: TaskCategory.values.byName(map['category'] as String? ?? 'personal'),
+      done: map['done'] as bool? ?? false,
+      reminderTime: map['reminderTime'] != null ? DateTime.parse(map['reminderTime'] as String) : null,
+      repeatDays: repeatDays,
+      subTasks: (map['subTasks'] as List? ?? []).map((e) => SubTask.fromMap(e as Map)).toList(),
+      isAllDay: map['isAllDay'] as bool? ?? true,
+    );
+  }
 }

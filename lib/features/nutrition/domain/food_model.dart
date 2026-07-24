@@ -14,6 +14,15 @@ class FoodItem {
   final String source; // 'openfoodfacts' | 'manual'
   final String? imageUrl;
 
+  /// Bir porsiyonun gram karşılığı (OpenFoodFacts `serving_quantity`), varsa.
+  final double? servingGrams;
+
+  /// Porsiyon açıklaması (ör. "1/2 bardak kuru (40g)"), varsa.
+  final String? servingSizeText;
+
+  /// İnsan-okunur besin etiketleri (ör. "Vegan", "Yüksek Lif").
+  final List<String> labels;
+
   FoodItem({
     required this.id,
     required this.name,
@@ -28,6 +37,9 @@ class FoodItem {
     this.micronutrientsPer100g = const {},
     this.source = 'manual',
     this.imageUrl,
+    this.servingGrams,
+    this.servingSizeText,
+    this.labels = const [],
   });
 
   Map<String, dynamic> toMap() => {
@@ -44,6 +56,9 @@ class FoodItem {
         'micronutrientsPer100g': micronutrientsPer100g,
         'source': source,
         'imageUrl': imageUrl,
+        'servingGrams': servingGrams,
+        'servingSizeText': servingSizeText,
+        'labels': labels,
       };
 
   factory FoodItem.fromMap(Map map) => FoodItem(
@@ -61,13 +76,59 @@ class FoodItem {
             .map((k, v) => MapEntry(k as String, (v as num).toDouble())),
         source: map['source'] as String? ?? 'manual',
         imageUrl: map['imageUrl'] as String?,
+        servingGrams: (map['servingGrams'] as num?)?.toDouble(),
+        servingSizeText: map['servingSizeText'] as String?,
+        labels: (map['labels'] as List? ?? []).map((e) => e.toString()).toList(),
       );
+
+  /// OpenFoodFacts etiket tag'lerini ("en:vegan" gibi) insan-okunur TR karşılığına
+  /// çevirir. Tanınmayan tag'ler atlanır.
+  static const Map<String, String> _labelTr = {
+    'vegan': 'Vegan',
+    'vegetarian': 'Vejetaryen',
+    'gluten-free': 'Glutensiz',
+    'organic': 'Organik',
+    'high-fiber': 'Yüksek Lif',
+    'high-fibres': 'Yüksek Lif',
+    'high-proteins': 'Yüksek Protein',
+    'low-fat': 'Az Yağlı',
+    'no-sugar': 'Şekersiz',
+    'no-sugars': 'Şekersiz',
+    'low-sugar': 'Az Şekerli',
+    'palm-oil-free': 'Palm Yağsız',
+  };
+
+  static List<String> _labelsFrom(List? tags) {
+    if (tags == null) return const [];
+    final out = <String>[];
+    for (final t in tags) {
+      final slug = t.toString().split(':').last;
+      final tr = _labelTr[slug];
+      if (tr != null && !out.contains(tr)) out.add(tr);
+      if (out.length >= 2) break;
+    }
+    return out;
+  }
+
+  /// OpenFoodFacts bazı ürünlerde sayısal alanları ("serving_quantity",
+  /// nutriment değerleri) string olarak döndürür (ör. "40" yerine 40).
+  /// Bu yüzden doğrudan `as num?` cast'i güvenli değildir; hem num hem
+  /// string girdileri toparlayan bu yardımcı üzerinden okunur.
+  static num? _numOrParse(dynamic v) {
+    if (v == null) return null;
+    if (v is num) return v;
+    if (v is String) return num.tryParse(v.replaceAll(',', '.').trim());
+    return null;
+  }
 
   /// OpenFoodFacts /api/v2/product/{barcode}.json yanıtından FoodItem oluşturur.
   factory FoodItem.fromOpenFoodFacts(Map json, {required String fallbackId}) {
     final product = json['product'] as Map? ?? {};
     final nutriments = product['nutriments'] as Map? ?? {};
-    double read(String key) => (nutriments[key] as num?)?.toDouble() ?? 0;
+    double read(String key) => _numOrParse(nutriments[key])?.toDouble() ?? 0;
+
+    final servingQ = _numOrParse(product['serving_quantity'])?.toDouble();
+    final servingText = (product['serving_size'] as String?)?.trim();
 
     return FoodItem(
       id: (product['code'] as String?) ?? fallbackId,
@@ -90,6 +151,9 @@ class FoodItem {
       },
       source: 'openfoodfacts',
       imageUrl: product['image_front_small_url'] as String?,
+      servingGrams: servingQ != null && servingQ > 0 ? servingQ : null,
+      servingSizeText: servingText != null && servingText.isNotEmpty ? servingText : null,
+      labels: _labelsFrom((product['labels_tags'] as List?) ?? (product['categories_tags'] as List?)),
     );
   }
 }

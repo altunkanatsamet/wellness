@@ -8,6 +8,7 @@ import '../../../core/widgets/app_input.dart';
 import '../../../core/widgets/app_bottom_sheet.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/app_segmented_control.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../shared/providers/app_strings.dart';
 import 'providers/task_providers.dart';
@@ -172,7 +173,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               Text(TimeOfDay.fromDateTime(t.date).format(context), style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(width: AppSpacing.sm),
             ],
-            if (t.repeatRule != null) Icon(Icons.repeat_rounded, size: 16, color: context.colors.textTertiary),
+            if (t.isRepeating) Icon(Icons.repeat_rounded, size: 16, color: context.colors.textTertiary),
           ],
         ),
       ),
@@ -193,10 +194,12 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   void _showAddTaskSheet(BuildContext context) {
     final titleController = TextEditingController();
     TaskPriority priority = TaskPriority.medium;
-    TaskCategory category = TaskCategory.personal;
-    String? repeatRule;
-    bool isAllDay = true;
+    const category = TaskCategory.personal;
+    DateTime selectedDate = _selectedDay;
+    bool isAllDay = false;
     TimeOfDay selectedTime = TimeOfDay.now();
+    bool repeatEnabled = false;
+    final Set<int> repeatDays = {};
 
     AppBottomSheet.show(
       context,
@@ -206,85 +209,147 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppInput(label: 'Başlık', hint: 'Ne yapman gerekiyor?', controller: titleController),
+              AppInput(label: 'Ne yapılması gerekiyor?', hint: 'örn. Sabah Meditasyonu', controller: titleController),
               const SizedBox(height: AppSpacing.lg),
+              // Tarih + Saat yan yana
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Tüm gün', style: Theme.of(context).textTheme.labelMedium),
-                  Switch(
-                    value: isAllDay,
-                    onChanged: (v) => setSheetState(() => isAllDay = v),
-                    activeThumbColor: AppColors.primary,
-                  ),
-                ],
-              ),
-              if (!isAllDay)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: GestureDetector(
-                    onTap: () async {
-                      final picked = await showTimePicker(context: context, initialTime: selectedTime);
-                      if (picked != null) setSheetState(() => selectedTime = picked);
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-                      decoration: BoxDecoration(color: context.colors.surfaceAlt, borderRadius: AppRadius.mdR),
-                      child: Row(
-                        children: [
-                          Icon(Icons.schedule_rounded, size: 18, color: context.colors.textSecondary),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text('Saat: ${selectedTime.format(context)}', style: Theme.of(context).textTheme.bodyMedium),
-                        ],
-                      ),
+                  Expanded(
+                    child: _FieldBox(
+                      label: 'Tarih',
+                      icon: Icons.calendar_today_rounded,
+                      value: AppDateUtils.formatShortTr(selectedDate),
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: selectedDate,
+                          firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                          lastDate: DateTime.now().add(const Duration(days: 365 * 3)),
+                        );
+                        if (picked != null) setSheetState(() => selectedDate = picked);
+                      },
                     ),
                   ),
-                ),
-              const SizedBox(height: AppSpacing.lg),
-              Text('Öncelik', style: Theme.of(context).textTheme.labelMedium),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: _FieldBox(
+                      label: 'Saat',
+                      icon: Icons.schedule_rounded,
+                      value: isAllDay ? 'Tüm gün' : selectedTime.format(context),
+                      onTap: () async {
+                        final picked = await showTimePicker(context: context, initialTime: selectedTime);
+                        if (picked != null) {
+                          setSheetState(() {
+                            selectedTime = picked;
+                            isAllDay = false;
+                          });
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: TaskPriority.values.map((p) {
-                  final selected = priority == p;
-                  return ChoiceChip(
-                    label: Text(p == TaskPriority.high ? 'Yüksek' : p == TaskPriority.medium ? 'Orta' : 'Düşük'),
-                    selected: selected,
-                    onSelected: (_) => setSheetState(() => priority = p),
-                    selectedColor: AppColors.primary.withValues(alpha: 0.15),
-                  );
-                }).toList(),
+              Row(
+                children: [
+                  Text('Tüm gün', style: Theme.of(context).textTheme.bodyMedium),
+                  const Spacer(),
+                  Switch(value: isAllDay, onChanged: (v) => setSheetState(() => isAllDay = v)),
+                ],
               ),
               const SizedBox(height: AppSpacing.lg),
-              Text('Tekrar', style: Theme.of(context).textTheme.labelMedium),
+              Text('Öncelik Seviyesi', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
+              Row(
                 children: [
-                  ChoiceChip(label: const Text('Yok'), selected: repeatRule == null, onSelected: (_) => setSheetState(() => repeatRule = null)),
-                  ChoiceChip(label: const Text('Her gün'), selected: repeatRule == 'daily', onSelected: (_) => setSheetState(() => repeatRule = 'daily')),
-                  ChoiceChip(label: const Text('Hafta içi'), selected: repeatRule == 'weekdays', onSelected: (_) => setSheetState(() => repeatRule = 'weekdays')),
-                  ChoiceChip(label: const Text('Her hafta'), selected: repeatRule == 'weekly', onSelected: (_) => setSheetState(() => repeatRule = 'weekly')),
+                  for (final p in TaskPriority.values) ...[
+                    Expanded(
+                      child: _PriorityCard(
+                        priority: p,
+                        selected: priority == p,
+                        onTap: () => setSheetState(() => priority = p),
+                      ),
+                    ),
+                    if (p != TaskPriority.values.last) const SizedBox(width: AppSpacing.md),
+                  ],
                 ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              // Görevi Tekrarla kartı
+              AppCard(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.repeat_rounded, color: AppColors.primary, size: 20),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text('Görevi Tekrarla', style: Theme.of(context).textTheme.titleMedium),
+                        const Spacer(),
+                        Switch(
+                          value: repeatEnabled,
+                          onChanged: (v) => setSheetState(() {
+                            repeatEnabled = v;
+                            if (!v) repeatDays.clear();
+                          }),
+                        ),
+                      ],
+                    ),
+                    if (repeatEnabled) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          for (var wd = 1; wd <= 7; wd++)
+                            _DayCircle(
+                              label: _weekdayLetters[wd - 1],
+                              selected: repeatDays.contains(wd),
+                              onTap: () => setSheetState(() {
+                                repeatDays.contains(wd) ? repeatDays.remove(wd) : repeatDays.add(wd);
+                              }),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Divider(height: 1, color: context.colors.border),
+                      InkWell(
+                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Özel tekrarlama yakında kullanıma sunulacak.')),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                          child: Row(
+                            children: [
+                              Text('Özel tekrarlama...', style: Theme.of(context).textTheme.bodyMedium),
+                              const Spacer(),
+                              Icon(Icons.chevron_right_rounded, color: context.colors.textTertiary),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.xxl),
               AppButton(
-                label: 'Kaydet',
+                label: 'Görevi Kaydet',
+                icon: Icons.check_circle_outline_rounded,
                 fullWidth: true,
                 size: AppButtonSize.large,
                 onPressed: () {
                   if (titleController.text.trim().isEmpty) return;
                   final date = isAllDay
-                      ? AppDateUtils.dateOnly(_selectedDay)
-                      : DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day, selectedTime.hour, selectedTime.minute);
+                      ? AppDateUtils.dateOnly(selectedDate)
+                      : DateTime(selectedDate.year, selectedDate.month, selectedDate.day, selectedTime.hour, selectedTime.minute);
                   ref.read(taskListProvider.notifier).add(TaskModel(
                         id: uuid.v4(),
                         title: titleController.text.trim(),
                         date: date,
                         priority: priority,
                         category: category,
-                        repeatRule: repeatRule,
+                        repeatDays: repeatEnabled ? Set<int>.from(repeatDays) : const {},
                         isAllDay: isAllDay,
                       ));
                   Navigator.of(context).pop();
@@ -293,6 +358,114 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+const List<String> _weekdayLetters = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
+
+/// Tarih/Saat gibi dokunulabilir, etiketli değer kutusu.
+class _FieldBox extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final String value;
+  final VoidCallback onTap;
+  const _FieldBox({required this.label, required this.icon, required this.value, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: AppSpacing.sm),
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+            decoration: BoxDecoration(
+              color: context.colors.surfaceAlt,
+              borderRadius: AppRadius.mdR,
+              border: Border.all(color: context.colors.border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(value, style: Theme.of(context).textTheme.bodyMedium, overflow: TextOverflow.ellipsis),
+                ),
+                Icon(icon, size: 18, color: context.colors.textTertiary),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Öncelik seçim kartı: IconBadge (gri/mavi/kırmızı) + etiket, seçiliyken mavi border.
+class _PriorityCard extends StatelessWidget {
+  final TaskPriority priority;
+  final bool selected;
+  final VoidCallback onTap;
+  const _PriorityCard({required this.priority, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, icon, color) = switch (priority) {
+      TaskPriority.low => ('Düşük', Icons.keyboard_arrow_down_rounded, context.colors.textTertiary),
+      TaskPriority.medium => ('Orta', Icons.density_medium_rounded, AppColors.primary),
+      TaskPriority.high => ('Yüksek', Icons.priority_high_rounded, AppColors.error),
+    };
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppDurations.fast,
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary.withValues(alpha: 0.08) : Theme.of(context).cardColor,
+          borderRadius: AppRadius.mdR,
+          border: Border.all(color: selected ? AppColors.primary : context.colors.border, width: selected ? 1.5 : 1),
+        ),
+        child: Column(
+          children: [
+            IconBadge(icon: icon, color: color, size: 40),
+            const SizedBox(height: AppSpacing.sm),
+            Text(label, style: Theme.of(context).textTheme.labelMedium),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Haftanın günü seçim dairesi (tek harf).
+class _DayCircle extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _DayCircle({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppDurations.fast,
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : AppColors.primary.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: selected ? Colors.white : AppColors.primary,
+              ),
+        ),
       ),
     );
   }

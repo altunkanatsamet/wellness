@@ -42,9 +42,8 @@ final tasksForDayProvider = Provider.family<List<TaskModel>, DateTime>((ref, day
   final all = ref.watch(taskListProvider);
   return all.where((t) {
     if (AppDateUtils.isSameDay(t.date, day)) return true;
-    if (t.repeatRule == 'daily' && t.date.isBefore(day)) return true;
-    if (t.repeatRule == 'weekdays' && t.date.isBefore(day) && day.weekday <= 5) return true;
-    if (t.repeatRule == 'weekly' && t.date.isBefore(day) && t.date.weekday == day.weekday) return true;
+    // Tekrar: başlangıç gününden sonraki, seçili haftanın günlerinde göster.
+    if (t.isRepeating && t.date.isBefore(day) && t.repeatDays.contains(day.weekday)) return true;
     return false;
   }).toList()
     ..sort((a, b) => a.priority.index.compareTo(b.priority.index));

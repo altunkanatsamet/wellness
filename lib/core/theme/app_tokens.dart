@@ -32,13 +32,14 @@ class AppRadius {
 class AppShadows {
   AppShadows._();
 
+  // Referans: ultra-diffused, çok hafif gölge (0 10px 30px rgba(0,0,0,0.04)).
   static List<BoxShadow> soft(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     return [
       BoxShadow(
-        color: isDark ? Colors.black.withValues(alpha: 0.28) : const Color(0xFF14162B).withValues(alpha: 0.05),
-        blurRadius: 20,
-        offset: const Offset(0, 6),
+        color: isDark ? Colors.black.withValues(alpha: 0.25) : const Color(0xFF0B1C30).withValues(alpha: 0.04),
+        blurRadius: 24,
+        offset: const Offset(0, 8),
       ),
     ];
   }
@@ -47,9 +48,9 @@ class AppShadows {
     final isDark = brightness == Brightness.dark;
     return [
       BoxShadow(
-        color: isDark ? Colors.black.withValues(alpha: 0.34) : const Color(0xFF14162B).withValues(alpha: 0.07),
-        blurRadius: 28,
-        offset: const Offset(0, 8),
+        color: isDark ? Colors.black.withValues(alpha: 0.32) : const Color(0xFF0B1C30).withValues(alpha: 0.06),
+        blurRadius: 30,
+        offset: const Offset(0, 10),
       ),
     ];
   }
@@ -90,7 +91,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     border: AppColors.lightBorder,
     textSecondary: AppColors.lightTextSecondary,
     textTertiary: AppColors.lightTextTertiary,
-    iconBg: AppColors.sage,
+    iconBg: AppColors.iconTintLight,
   );
 
   static const dark = AppColorsExtension(
@@ -98,7 +99,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     border: AppColors.darkBorder,
     textSecondary: AppColors.darkTextSecondary,
     textTertiary: AppColors.darkTextTertiary,
-    iconBg: AppColors.sageDark,
+    iconBg: AppColors.iconTintDark,
   );
 
   @override

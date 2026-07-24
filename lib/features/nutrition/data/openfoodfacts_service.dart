@@ -31,14 +31,21 @@ class OpenFoodFactsService {
     final uri = Uri.parse(
       '$_base/cgi/search.pl?search_terms=${Uri.encodeQueryComponent(query)}'
       '&search_simple=1&action=process&json=1&page_size=$pageSize'
-      '&fields=code,product_name,brands,nutriments,image_front_small_url',
+      '&fields=code,product_name,brands,nutriments,image_front_small_url,serving_quantity,serving_size,labels_tags,categories_tags',
     );
     final json = await _getJson(uri);
     final products = (json['products'] as List? ?? []);
-    return products
-        .map((p) => FoodItem.fromOpenFoodFacts({'product': p, 'status': 1}, fallbackId: p['code']?.toString() ?? ''))
-        .where((f) => f.name != 'Bilinmeyen ürün' && f.caloriesPer100g > 0)
-        .toList();
+    final results = <FoodItem>[];
+    for (final p in products) {
+      try {
+        final food = FoodItem.fromOpenFoodFacts({'product': p, 'status': 1}, fallbackId: p['code']?.toString() ?? '');
+        if (food.name != 'Bilinmeyen ürün' && food.caloriesPer100g > 0) results.add(food);
+      } catch (_) {
+        // Tek bir üründeki bozuk/beklenmeyen veri tipi (ör. sayısal alanın
+        // string gelmesi) tüm arama sonucunu düşürmesin; sadece o ürün atlanır.
+      }
+    }
+    return results;
   }
 
   /// [uri]'ye istek atar; bağlantı/zaman aşımı hatalarında bir kez, kısa bir

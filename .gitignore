@@ -43,3 +43,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Stitch tasarım referansları (büyük görseller, repoya girmesin)
+design_reference/
+
+# GEÇİCİ TEST DOSYASI — Groq key gömülü, ASLA commit etme
+lib/features/ai_assistant/data/groq_direct_test.dart

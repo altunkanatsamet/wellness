@@ -19,7 +19,8 @@
       "Bash(/tmp/iconenv/bin/python3 /private/tmp/claude-501/-Users-samet-Downloads-wellness-app/9e4779f0-1a9e-459b-9987-6be4b949a46e/scratchpad/gen_icon.py)",
       "Bash(dart run *)",
       "Bash(perl -pi -e \"s/fontFamily: '\\\\.SF Pro Text',/fontFamily: GoogleFonts.inter\\(\\).fontFamily,/g\" lib/core/theme/app_theme.dart)",
-      "Bash(/tmp/iconenv/bin/python3 /private/tmp/claude-501/-Users-samet-Downloads-wellness-app/9e4779f0-1a9e-459b-9987-6be4b949a46e/scratchpad/gen_icon2.py)"
+      "Bash(/tmp/iconenv/bin/python3 /private/tmp/claude-501/-Users-samet-Downloads-wellness-app/9e4779f0-1a9e-459b-9987-6be4b949a46e/scratchpad/gen_icon2.py)",
+      "Bash(perl -0pi -e 's/\\\\n\\\\s*activeThumbColor: AppColors\\\\.primary,//g; s/\\\\n\\\\s*selectedColor: AppColors\\\\.primary\\\\.withValues\\\\\\(alpha: 0\\\\.15\\\\\\),//g' lib/features/settings/presentation/settings_screen.dart lib/features/planner/presentation/planner_screen.dart lib/features/stats/presentation/stats_screen.dart)"
     ]
   }
 }

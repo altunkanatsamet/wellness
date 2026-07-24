@@ -1,0 +1,14 @@
+# Vitalis chat proxy — Gemini API key'i BURAYA YAZMA.
+# Key yalnızca şu komutla girilir (deploy'dan sonra bir kez):
+#   wrangler secret put GEMINI_API_KEY
+name = "vitalis-chat-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Rate limit için KV namespace. Oluşturmak için:
+#   wrangler kv namespace create RATE_LIMIT
+# Çıktıdaki id'yi aşağıya yapıştır. (KV olmadan da çalışır; o durumda limit devre dışı kalır,
+# bu bloğu yorum satırı yapman yeterli.)
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "3217f86e1a8b491085d330d8d931753d"

@@ -51,19 +51,29 @@ class AppButton extends StatelessWidget {
     Widget button;
     switch (variant) {
       case AppButtonVariant.primary:
-        button = Ink(
+        // NOT: Ink(decoration:) yerine Material(color:) kullanıyoruz — Ink,
+        // dekorasyonu en yakın Material atasına boyar; bottom sheet gibi
+        // şeffaf Material'lı yüzeylerde buton arka planı görünmez oluyordu.
+        button = DecoratedBox(
           decoration: BoxDecoration(
-            color: disabled ? AppColors.lightTextTertiary.withValues(alpha: 0.3) : AppColors.primary,
             borderRadius: radius,
             boxShadow: disabled ? null : AppShadows.glow(AppColors.primary),
           ),
-          child: InkWell(
+          child: Material(
+            color: disabled ? AppColors.lightTextTertiary.withValues(alpha: 0.3) : AppColors.primary,
             borderRadius: radius,
-            onTap: disabled ? null : onPressed,
-            child: Container(
-              height: height,
-              alignment: Alignment.center,
-              child: DefaultTextStyle(style: const TextStyle(color: Colors.white), child: IconTheme(data: const IconThemeData(color: Colors.white), child: child)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: disabled ? null : onPressed,
+              child: Container(
+                height: height,
+                alignment: Alignment.center,
+                child: DefaultTextStyle(
+                  style: const TextStyle(color: Colors.white),
+                  child: IconTheme(data: const IconThemeData(color: Colors.white), child: child),
+                ),
+              ),
             ),
           ),
         );

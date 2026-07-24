@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'root_shell.dart';
+import '../shared/providers/hive_boxes.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/premium/presentation/premium_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/planner/presentation/planner_screen.dart';
 import '../features/nutrition/presentation/nutrition_screen.dart';
@@ -30,8 +34,15 @@ CustomTransitionPage<T> _fadeSlidePage<T>(Widget child, GoRouterState state) {
 
 final appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: '/home',
+  initialLocation: '/login',
+  // Misafir olarak devam edildiyse giriş ekranını atla.
+  redirect: (context, state) {
+    final continued = Hive.box(HiveBoxes.settings).get('guestContinued', defaultValue: false) as bool;
+    if (state.matchedLocation == '/login' && continued) return '/home';
+    return null;
+  },
   routes: [
+    GoRoute(parentNavigatorKey: _rootNavigatorKey, path: '/login', pageBuilder: (c, s) => _fadeSlidePage(const LoginScreen(), s)),
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => RootShell(
         currentIndex: shell.currentIndex,
@@ -51,5 +62,6 @@ final appRouter = GoRouter(
     GoRoute(parentNavigatorKey: _rootNavigatorKey, path: '/weight', pageBuilder: (c, s) => _fadeSlidePage(const WeightScreen(), s)),
     GoRoute(parentNavigatorKey: _rootNavigatorKey, path: '/ai-assistant', pageBuilder: (c, s) => _fadeSlidePage(const AiAssistantScreen(), s)),
     GoRoute(parentNavigatorKey: _rootNavigatorKey, path: '/settings', pageBuilder: (c, s) => _fadeSlidePage(const SettingsScreen(), s)),
+    GoRoute(parentNavigatorKey: _rootNavigatorKey, path: '/premium', pageBuilder: (c, s) => _fadeSlidePage(const PremiumScreen(), s)),
   ],
 );
