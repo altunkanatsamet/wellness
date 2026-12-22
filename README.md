@@ -1,49 +1,60 @@
-# Wellness App — Flutter
+# Vitalis
 
-Modern, premium hissi olan, AI destekli günlük yaşam yönetim uygulaması.
+Beslenme, su, alışkanlık, kilo ve görev takibini tek yerde toplayan, internetsiz çalışabilen (offline-first) bir Flutter yaşam yönetimi uygulaması.
 
-## Mimari
+## Ne yapıyor
 
-- **Clean Architecture + Feature-First**: her modül `domain/ data/ presentation/` katmanlarına ayrılmıştır (`lib/features/<feature>`).
-- **State management**: Riverpod (`StateNotifierProvider`, `Provider`, `FutureProvider`).
-- **Routing**: GoRouter, `StatefulShellRoute.indexedStack` ile alt sekme (bottom nav) durumu korunur; sayfa geçişlerinde fade+slide animasyonu.
-- **Offline-first depolama**: Hive (kod üretimi / build_runner gerektirmeyen, `Map<String,dynamic>` tabanlı modeller). Uygulama tamamen internetsiz çalışır; sadece besin arama (OpenFoodFacts) internet ister.
-- **Tek Design System**: `lib/core/theme` (renkler, tipografi, spacing, radius, gölge, süre) ve `lib/core/widgets` (AppCard, AppButton, AppInput, AppBottomSheet, AnimatedProgressRing, AnimatedCounter, SectionHeader). Hiçbir ekran bu sistemin dışına çıkmaz.
+- **Ana sayfa:** kalori ve su halkaları, günlük görevler, alışkanlıklar, yapay zeka önerisi, haftalık özet.
+- **Beslenme:** OpenFoodFacts API ile besin arama, manuel besin ekleme, öğün bazlı takip, makro çubukları, favoriler ve son aramalar. Barkod servisi (`getByBarcode`) hazır, kamera ile tarama arayüzü henüz yok.
+- **Su takibi:** tek dokunuşla ekleme, animasyonlu halka, haftalık grafik.
+- **Alışkanlıklar:** seri (streak) hesabı, 12 haftalık ısı haritası, tamamlanma yüzdesi.
+- **Planlayıcı:** günlük/haftalık görünüm, öncelik ve tekrar seçenekleri, kaydırarak silme.
+- **Kilo takibi:** kilo, bel, kas ve yağ oranı girişi, çizgi grafik, BMI.
+- **İstatistikler:** kalori, su, kilo ve görev grafikleri.
+- **AI asistan:** kullanıcının kendi verisinden kural tabanlı öneriler üretir. Sohbet için Gemini kullanılabilir; çağrı uygulamadan değil, `cloudflare_proxy` altındaki Cloudflare Worker üzerinden yapılır, böylece API anahtarı uygulamada tutulmaz. Proxy yapılandırılmamışsa sohbet kural tabanlı motora döner.
+- **Profil ve ayarlar:** rozetler, tema (sistem/açık/koyu), dil (TR/EN), kalori ve su hedefleri.
 
-## Kurulum
+Bilinçli olarak eksik bırakılanlar: barkod kamera ekranı, bildirimler/hatırlatıcılar, ilerleme fotoğrafı ekleme, ödeme akışı ve mikro besin detay ekranı.
+
+## Teknolojiler
+
+- Flutter (Dart 3.3+, Material 3)
+- Riverpod (durum yönetimi), GoRouter (yönlendirme)
+- Hive (yerel, offline-first depolama), shared_preferences
+- OpenFoodFacts API (`http`)
+- fl_chart (grafikler), google_fonts, flutter_staggered_animations
+- Cloudflare Worker (TypeScript) + Gemini 2.5 Flash (isteğe bağlı sohbet proxy'si)
+
+## Ekran görüntüleri
+
+Depoda henüz ekran görüntüsü bulunmuyor.
+
+## Kurulum / Çalıştırma
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-Minimum Flutter SDK: 3.19+ (Dart 3.3+, Material 3).
+İsteğe bağlı sohbet proxy'si için `cloudflare_proxy/README.md` dosyasındaki adımları izleyin (`npm install`, `npx wrangler deploy`). Worker adresi `--dart-define=CHAT_PROXY_URL=...` ile verilebilir. Gemini anahtarı yalnızca Cloudflare secret olarak girilir, depoya yazılmaz.
 
-## Neler gerçek / tam çalışır durumda
+## Proje yapısı
 
-- Ana sayfa: kalori/su ringleri, günlük görevler, alışkanlıklar, AI önerisi, haftalık özet, hızlı işlemler
-- Planlayıcı: günlük/haftalık görünüm, öncelik, tekrar (günlük/hafta içi/haftalık), kaydırarak silme
-- Beslenme: **gerçek OpenFoodFacts API entegrasyonu** (isimle arama + barkod servisi hazır), manuel besin ekleme, öğün bazlı takip, makro çubukları, favoriler, son aramalar
-- Su takibi: tek dokunuşla ekleme, animasyonlu halka, haftalık bar grafik
-- Alışkanlıklar: streak hesaplama, 12 haftalık heatmap, tamamlanma yüzdesi
-- Kilo takibi: kilo/bel/kas/yağ oranı girişi, çizgi grafik, BMI
-- İstatistikler: kalori/su/kilo/görev sekmeli grafikler
-- AI Asistan: **kural tabanlı, gerçek kullanıcı verisinden** üretilen öneriler (su/protein/kalori/görev/streak analizi) — mimari, ileride bir LLM API çağrısıyla birebir değiştirilebilecek şekilde tasarlandı (`AiSuggestionService.generate` tek değişim noktası)
-- Profil: toplam istatistikler, rozet sistemi
-- Ayarlar: tema (sistem/açık/koyu), dil (TR/EN), hedefler (kalori/su), kalıcı olarak Hive'da saklanır
+```
+lib/
+  app/               uygulama kabuğu ve yönlendirme
+  core/              tema, ortak widget'lar, yardımcılar, yapılandırma
+  features/
+    ai_assistant/    öneriler ve sohbet
+    habits/  home/  nutrition/  planner/  profile/
+    settings/  stats/  water/  weight/  premium/  auth/
+  shared/            ortak provider'lar, Hive kutuları, metinler
+cloudflare_proxy/    Gemini için Cloudflare Worker
+assets/icon/         uygulama ikonları
+```
 
-## Bilinçli olarak sadeleştirilmiş / stub bırakılan kısımlar
+Her özellik `domain / data / presentation` katmanlarına ayrılmıştır.
 
-Gerçek bir cihaz/emulator + native izinler gerektiren özellikler bu teslimde iskelet halinde bırakıldı, ekleme noktaları net şekilde ayrılmıştır:
+---
 
-- **Barkod tarama (kamera)**: `OpenFoodFactsService.getByBarcode` hazır; kamera UI'ı için `mobile_scanner` paketi eklenip bir tarama ekranı bağlanmalı.
-- **Push bildirimleri / hatırlatıcılar**: Ayarlar ekranında switch'ler var ama gerçek zamanlayıcı yok; `flutter_local_notifications` ile bağlanabilir.
-- **İlerleme fotoğrafları**: `WeightEntry.photoPath` alanı var, dosya seçici/kamera bağlı değil.
-- **Premium/ödeme**: Ayarlarda giriş noktası var, gerçek satın alma akışı yok.
-- **Mikro besinler (vitamin/mineral) UI'ı**: Veri modeli (`FoodItem.micronutrientsPer100g`) OpenFoodFacts'tan geliyor ama ayrı bir detay ekranında gösterilmiyor.
-
-Bu sınırlamalar, "öğrenci projesi" hissi vermemesi için istenen kapsamın (gerçek cihaz izinleri, ödeme altyapısı) bu ortamda test edilemeyecek olmasından kaynaklanıyor — geri kalan her şey gerçek, çalışan, offline-first bir Flutter kod tabanıdır.
-
-## Not
-
-Bu kod bu ortamda `flutter analyze` ile derleyici doğrulamasından geçirilemedi çünkü Flutter SDK'nın ikili (binary) indirmeleri ağ erişim politikası tarafından engellendi. Import yolları ve tip tutarlılığı elle, dosya dosya çapraz kontrol edildi. İlk `flutter pub get` sonrası küçük tip hataları çıkarsa (özellikle fl_chart sürüm farkları), hata mesajını paylaşman yeterli, hızla düzeltirim.
+Geliştirici: [Samet Altunkanat](https://sametaltunkanat.me)
